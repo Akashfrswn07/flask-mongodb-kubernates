@@ -224,6 +224,8 @@ All tests below were executed live on **Minikube v1.39.0** (`--driver=docker --m
 
 ### Environment & Resource Status
 
+![K8s Resources](screenshots/k8s_resources.png)
+
 - **Node:** `minikube` (`Ready`, `v1.37.0`)
 - **PV / PVC:** `mongodb-pv` (`2Gi`, `RWO`, `Retain`, `Bound`) ↔ `mongodb-pvc` (`Bound`)
 - **Services:** `flask-service` (`NodePort`, `10.96.8.245:5000`, `nodePort: 30080`), `mongodb` (`ClusterIP`, `10.98.62.1:27017` — internal only)
@@ -238,6 +240,10 @@ All tests below were executed live on **Minikube v1.39.0** (`--driver=docker --m
 | Database health | `GET /health` | HTTP `200` — `{"database":"connected","status":"ok"}` | Pass |
 | Insert data | `POST /data` with `{"sampleKey":"sampleValue"}` | HTTP `201` — `{"id":"6b33b986e08a2febc96aa3bf","status":"Data inserted"}` | Pass |
 | Read data | `GET /data` | HTTP `200` — `[{"sampleKey":"sampleValue"}]` | Pass |
+
+![API Data](screenshots/api_data.png)
+![API Health](screenshots/api_health.png)
+
 | DNS resolution | `socket.gethostbyname` inside `flask-app` pod | `mongodb` → `10.98.62.1`, `mongodb.flask-mongo.svc.cluster.local` → `10.98.62.1` | Pass |
 | MongoDB auth | Unauthenticated `db.getSiblingDB('flask_db').data.find().toArray()` | Blocked with `Unauthorized` | Pass |
 | Replica count | `kubectl get pods -n flask-mongo` | 2/2 `flask-app` pods `1/1 Running`, `mongodb-0` `1/1 Running` | Pass |
@@ -245,6 +251,8 @@ All tests below were executed live on **Minikube v1.39.0** (`--driver=docker --m
 | Autoscaling (HPA) | Deployed `busybox:1.36` load generator with 4 parallel `wget` loops hitting `http://flask-service:5000/` | CPU rose from `5%/70%` → `73%/70%` → `109%/70%` (`219m` avg); HPA scaled `flask-app` from **2 → 4 replicas** (`SuccessfulRescale`) | Pass |
 
 ### HPA Scaling Timeline (Actual Observations)
+
+![HPA Scaling](screenshots/hpa_scaling.png)
 
 | Time | Pods | HPA Target (`current/target`) | Replicas |
 |---|---:|---|---:|
@@ -254,6 +262,9 @@ All tests below were executed live on **Minikube v1.39.0** (`--driver=docker --m
 | 19:18:36 | 4 | `cpu: 109%/70%` | 4 |
 
 Peak resource usage recorded via `kubectl top pods -n flask-mongo`:
+
+![Pod Metrics](screenshots/pod_metrics.png)
+
 - `flask-app-775cb8bb75-ltqxx`: `223m` CPU, `78Mi` memory
 - `flask-app-775cb8bb75-tgr6q`: `215m` CPU, `74Mi` memory
 - `mongodb-0`: `174m` CPU, `234Mi` memory (well within `500Mi` limit, no OOMKilled)
